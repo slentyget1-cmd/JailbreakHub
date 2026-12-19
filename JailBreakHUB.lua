@@ -225,20 +225,33 @@ RunService.RenderStepped:Connect(function()
         pcall(updateFly)
     end
 
-    -- NoRecoil
-    if settings.NoRecoil then
-        local character = player.Character
-        if character then
-            local tool = character:FindFirstChildWhichIsA("Tool")
-            if tool then
-                local handle = tool:FindFirstChild("Handle")
-                if handle then
-                    camera.CFrame = camera.CFrame * CFrame.Angles(math.rad(settings.RecoilStrength * -1.5), 0, 0)
+ -- NoRecoil для Jailbreak
+if settings.NoRecoil then
+    local character = player.Character
+    if character then
+        local tool = character:FindFirstChildWhichIsA("Tool")
+        if tool then
+            local handle = tool:FindFirstChild("Handle")
+            if handle then
+                -- Убираем отдачу через отключение анимации отдачи
+                for _, child in pairs(tool:GetDescendants()) do
+                    if child:IsA("Animation") then
+                        if child.Name:lower():find("recoil") or child.Name:lower():find("kick") then
+                            child.Enabled = false
+                        end
+                    end
+                end
+
+                -- Компенсируем отдачу камеры
+                local humanoid = character:FindFirstChild("Humanoid")
+                if humanoid then
+                    local recoilOffset = 0.3
+                    camera.CFrame = camera.CFrame * CFrame.Angles(math.rad(recoilOffset * -1), 0, 0)
                 end
             end
         end
     end
-end)
+end
 
 -- ==========================================
 --               GUI
