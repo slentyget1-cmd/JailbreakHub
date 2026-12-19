@@ -1,8 +1,3 @@
--- ==========================================
---        JAILBREAK HUB
---   Aimbot | ESP | Fly | NoRecoil | NoSpread
--- ==========================================
-
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
@@ -11,40 +6,29 @@ local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 local mouse = player:GetMouse()
 
--- ========== НАСТРОЙКИ ==========
 local settings = {
     AimbotEnabled = false,
     ESPEnabled = true,
     FlyEnabled = false,
     FlySpeed = 150,
     NoRecoil = true,
-    RecoilStrength = 0.4,
     NoSpread = true,
     GUIVisible = true,
 }
 
--- ==========================================
---              AIMBOT
--- ==========================================
-
 local function isEnemy(target)
-    local myTeam = player.Team
-    local theirTeam = target.Team
-    if not myTeam or not theirTeam then return true end
-    return myTeam.Name ~= theirTeam.Name
+    if not player.Team or not target.Team then return true end
+    return player.Team.Name ~= target.Team.Name
 end
 
 local function getClosestEnemy()
     local closest = nil
     local closestDist = 200
-
     for _, other in pairs(Players:GetPlayers()) do
         if other == player then continue end
         if not other.Character then continue end
-
         local head = other.Character:FindFirstChild("Head")
         if not head then continue end
-
         if isEnemy(other) then
             local screenPos, onScreen = camera:WorldToViewportPoint(head.Position)
             if onScreen then
@@ -56,22 +40,15 @@ local function getClosestEnemy()
             end
         end
     end
-
     return closest
 end
-
--- ==========================================
---                ESP
--- ==========================================
 
 local function updateESP()
     for _, other in pairs(Players:GetPlayers()) do
         if other == player then continue end
         if not other.Character then continue end
-
         local head = other.Character:FindFirstChild("Head")
         if not head then continue end
-
         if settings.ESPEnabled then
             local billboard = head:FindFirstChild("ESP_Label")
             if not billboard then
@@ -81,7 +58,6 @@ local function updateESP()
                 billboard.Size = UDim2.new(0, 200, 0, 50)
                 billboard.ExtentsOffset = Vector3.new(0, 3, 0)
                 billboard.Parent = head
-
                 local label = Instance.new("TextLabel")
                 label.Name = "Text"
                 label.BackgroundTransparency = 1
@@ -91,7 +67,6 @@ local function updateESP()
                 label.TextStrokeTransparency = 0
                 label.Parent = billboard
             end
-
             local label = billboard:FindFirstChild("Text")
             if label then
                 local dist = math.floor((head.Position - camera.CFrame.Position).Magnitude)
@@ -100,27 +75,18 @@ local function updateESP()
             end
         else
             local billboard = head:FindFirstChild("ESP_Label")
-            if billboard then
-                billboard:Destroy()
-            end
+            if billboard then billboard:Destroy() end
         end
     end
 end
 
--- ==========================================
---                FLY
--- ==========================================
-
 local function updateFly()
     if not settings.FlyEnabled then return end
     if not player.Character then return end
-
     local rootPart = player.Character:FindFirstChild("HumanoidRootPart")
     if not rootPart then return end
-
     local humanoid = player.Character:FindFirstChild("Humanoid")
     if not humanoid then return end
-
     local bv = rootPart:FindFirstChild("FlyBV")
     if not bv then
         bv = Instance.new("BodyVelocity")
@@ -128,7 +94,6 @@ local function updateFly()
         bv.maxForce = Vector3.new(9e9, 9e9, 9e9)
         bv.Parent = rootPart
     end
-
     local bg = rootPart:FindFirstChild("FlyBG")
     if not bg then
         bg = Instance.new("BodyGyro")
@@ -136,10 +101,8 @@ local function updateFly()
         bg.maxTorque = Vector3.new(9e9, 9e9, 9e9)
         bg.Parent = rootPart
     end
-
     bg.cframe = camera.CFrame
     humanoid.PlatformStand = true
-
     local direction = Vector3.new(0, 0, 0)
     if UserInputService:IsKeyDown(Enum.KeyCode.W) then
         direction = direction + camera.CFrame.LookVector
@@ -153,13 +116,11 @@ local function updateFly()
     if UserInputService:IsKeyDown(Enum.KeyCode.D) then
         direction = direction + camera.CFrame.RightVector
     end
-
     bv.Velocity = direction * settings.FlySpeed
 end
 
 local function disableFly()
     if not player.Character then return end
-
     local rootPart = player.Character:FindFirstChild("HumanoidRootPart")
     if rootPart then
         local bv = rootPart:FindFirstChild("FlyBV")
@@ -167,20 +128,12 @@ local function disableFly()
         local bg = rootPart:FindFirstChild("FlyBG")
         if bg then bg:Destroy() end
     end
-
     local humanoid = player.Character:FindFirstChild("Humanoid")
-    if humanoid then
-        humanoid.PlatformStand = false
-    end
+    if humanoid then humanoid.PlatformStand = false end
 end
-
--- ==========================================
---            NO SPREAD
--- ==========================================
 
 local function applyNoSpread(tool)
     if not settings.NoSpread then return end
-
     for _, child in pairs(tool:GetDescendants()) do
         if child:IsA("NumberValue") then
             if child.Name:lower():find("spread") then
@@ -207,10 +160,6 @@ if player.Character then
     end
 end
 
--- ==========================================
---            MAIN LOOP
--- ==========================================
-
 RunService.RenderStepped:Connect(function()
     pcall(updateESP)
 
@@ -225,37 +174,16 @@ RunService.RenderStepped:Connect(function()
         pcall(updateFly)
     end
 
- -- NoRecoil для Jailbreak
-if settings.NoRecoil then
-    local character = player.Character
-    if character then
+    if settings.NoRecoil then
+        local character = player.Character
+        if not character then return end
         local tool = character:FindFirstChildWhichIsA("Tool")
-        if tool then
-            local handle = tool:FindFirstChild("Handle")
-            if handle then
-                -- Убираем отдачу через отключение анимации отдачи
-                for _, child in pairs(tool:GetDescendants()) do
-                    if child:IsA("Animation") then
-                        if child.Name:lower():find("recoil") or child.Name:lower():find("kick") then
-                            child.Enabled = false
-                        end
-                    end
-                end
-
-                -- Компенсируем отдачу камеры
-                local humanoid = character:FindFirstChild("Humanoid")
-                if humanoid then
-                    local recoilOffset = 0.3
-                    camera.CFrame = camera.CFrame * CFrame.Angles(math.rad(recoilOffset * -1), 0, 0)
-                end
-            end
-        end
+        if not tool then return end
+        local handle = tool:FindFirstChild("Handle")
+        if not handle then return end
+        camera.CFrame = camera.CFrame * CFrame.Angles(math.rad(-0.5), 0, 0)
     end
-end
-
--- ==========================================
---               GUI
--- ==========================================
+end)
 
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name = "JailbreakHub"
@@ -297,27 +225,19 @@ layout.Parent = scroll
 local function createToggle(name, initialState, callback)
     local btn = Instance.new("TextButton")
     btn.Size = UDim2.new(1, 0, 0, 45)
-    btn.BackgroundColor3 = initialState
-        and Color3.fromRGB(0, 180, 200)
-        or Color3.fromRGB(35, 35, 50)
+    btn.BackgroundColor3 = initialState and Color3.fromRGB(0, 180, 200) or Color3.fromRGB(35, 35, 50)
     btn.Text = name
     btn.TextColor3 = Color3.fromRGB(255, 255, 255)
     btn.Font = Enum.Font.GothamBold
     btn.TextSize = 15
     btn.Parent = scroll
-
     Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 8)
-
     local state = initialState
-
     btn.MouseButton1Click:Connect(function()
         state = not state
-        btn.BackgroundColor3 = state
-            and Color3.fromRGB(0, 180, 200)
-            or Color3.fromRGB(35, 35, 50)
+        btn.BackgroundColor3 = state and Color3.fromRGB(0, 180, 200) or Color3.fromRGB(35, 35, 50)
         callback(state)
     end)
-
     return btn
 end
 
@@ -331,9 +251,7 @@ end)
 
 createToggle("Fly [F]", settings.FlyEnabled, function(state)
     settings.FlyEnabled = state
-    if not state then
-        disableFly()
-    end
+    if not state then disableFly() end
 end)
 
 createToggle("NoRecoil", settings.NoRecoil, function(state)
@@ -344,12 +262,11 @@ createToggle("NoSpread", settings.NoSpread, function(state)
     settings.NoSpread = state
 end)
 
--- ========== ИНДИКАТОР ЗАГРУЗКИ ==========
 local indicator = Instance.new("TextLabel")
 indicator.Size = UDim2.new(0, 220, 0, 30)
 indicator.Position = UDim2.new(1, -230, 0, 10)
 indicator.BackgroundColor3 = Color3.fromRGB(0, 180, 200)
-indicator.Text = "Jailbreak Hub Loaded!"
+indicator.Text = "Hub Loaded!"
 indicator.TextColor3 = Color3.fromRGB(255, 255, 255)
 indicator.Font = Enum.Font.GothamBold
 indicator.TextSize = 14
@@ -358,28 +275,17 @@ indicator.Parent = screenGui
 Instance.new("UICorner", indicator).CornerRadius = UDim.new(0, 8)
 
 task.wait(3)
-indicator.Text = ""
-task.wait(1)
 indicator:Destroy()
-
--- ==========================================
---            KEYBINDS
--- ==========================================
 
 UserInputService.InputBegan:Connect(function(input, processed)
     if processed then return end
-
     if input.KeyCode == Enum.KeyCode.K then
         settings.AimbotEnabled = not settings.AimbotEnabled
     end
-
     if input.KeyCode == Enum.KeyCode.F then
         settings.FlyEnabled = not settings.FlyEnabled
-        if not settings.FlyEnabled then
-            disableFly()
-        end
+        if not settings.FlyEnabled then disableFly() end
     end
-
     if input.KeyCode == Enum.KeyCode.RightControl then
         settings.GUIVisible = not settings.GUIVisible
         mainFrame.Visible = settings.GUIVisible
